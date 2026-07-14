@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 
 #include "JsonValue.h"
@@ -51,6 +52,28 @@ public:
     //     findByField("age", "20")   -> age를 문자열로 바꿨을 때 "20"이 들어간 레코드들
     // 대소문자는 구분하지 않는다.
     json::JsonArray findByField(const std::string& fieldName, const std::string& keyword) const;
+
+    // ---- Update ----
+
+    // id로 레코드를 찾아 name/age/email 중 값이 "있는" 필드만 바꾸는 부분 수정(partial update) 함수.
+    //
+    // std::optional<T>는 "값이 있을 수도, 없을 수도 있는" 상태를 표현하는 타입이다.
+    //   - std::nullopt (또는 값을 안 채운 optional) : "값 없음" → 이 필드는 그대로 유지
+    //   - 실제 값이 들어있는 optional            : 그 값으로 필드를 교체
+    // 예: updateRecord(1, "새이름", std::nullopt, std::nullopt)
+    //     -> id=1 레코드의 name만 "새이름"으로 바꾸고 age/email은 그대로 둔다.
+    //
+    // id는 레코드를 식별하는 값이라 수정 대상에서 제외한다(의도적으로 변경 불가).
+    // 반환값: id를 찾아서 수정했으면 true, 그런 id가 없으면 false.
+    bool updateRecord(int id, const std::optional<std::string>& name, const std::optional<int>& age,
+                       const std::optional<std::string>& email);
+
+    // ---- Delete ----
+
+    // id로 레코드를 찾아 records 배열에서 완전히 제거한다.
+    // 삭제는 되돌릴 수 없는 작업이라, 실제로 지울지 최종 확인은 호출하는 쪽(main.cpp)의 책임으로 둔다.
+    // 반환값: id를 찾아서 삭제했으면 true, 그런 id가 없으면 false.
+    bool deleteRecord(int id);
 
 private:
     std::string filePath_;

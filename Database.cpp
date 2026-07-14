@@ -137,3 +137,60 @@ json::JsonArray Database::findByField(const std::string& fieldName, const std::s
 
     return result;
 }
+
+// ---- Update ----
+
+bool Database::updateRecord(int id, const std::optional<std::string>& name, const std::optional<int>& age,
+                             const std::optional<std::string>& email) {
+    // findById와 달리 여기서는 "수정"을 해야 하므로 const가 아닌 참조로 배열을 가져온다.
+    // asArray()는 const 여부에 따라 두 가지 오버로드가 있는데, root_가 const가 아니므로
+    // 여기서는 값을 바꿀 수 있는 버전(JsonArray&)이 호출된다.
+    json::JsonArray& records = root_["records"].asArray();
+
+    for (json::JsonValue& record : records) {
+        int recordId = static_cast<int>(record.at("id").asNumber());
+        if (recordId != id) continue;  // 찾는 id가 아니면 다음 레코드로
+
+        // optional에 값이 들어있는지는 has_value()로 확인하고,
+        // 실제 값을 꺼낼 때는 *를 붙이거나 .value()를 사용한다.
+        if (name.has_value()) {
+            record["name"] = json::JsonValue(*name);
+        }
+        if (age.has_value()) {
+            record["age"] = json::JsonValue(*age);
+        }
+        if (email.has_value()) {
+            record["email"] = json::JsonValue(*email);
+        }
+
+        save();  // 바뀐 내용을 파일에 즉시 반영
+        return true;
+    }
+
+    return false;  // 끝까지 순회했는데 못 찾음
+}
+
+// ---- Delete ----
+
+bool Database::deleteRecord(int id) {
+    json::JsonArray& records = root_["records"].asArray();
+
+    // JsonArray는 std::vector<JsonValue>의 별칭(alias)이라서, 표준 vector가 제공하는
+    // 인덱스 기반 순회와 erase(iterator)를 그대로 사용할 수 있다.
+    // (범위 기반 for문(for (auto& x : records))은 "몇 번째 원소인지" 알 수 없어서
+    //  여기서는 인덱스를 직접 써서 순회한다.)
+    for (size_t i = 0; i < records.size(); ++i) {
+        int recordId = static_cast<int>(records[i].at("id").asNumber());
+        if (recordId != id) continue;
+
+        // records.begin() + i 는 "i번째 원소를 가리키는 반복자(iterator)"이다.
+        // vector::erase는 그 위치의 원소 하나를 배열에서 완전히 제거하고,
+        // 뒤에 있던 원소들을 한 칸씩 앞으로 당겨준다.
+        records.erase(records.begin() + static_cast<long long>(i));
+
+        save();  // 변경된 배열을 파일에 즉시 반영
+        return true;
+    }
+
+    return false;  // 못 찾음
+}
