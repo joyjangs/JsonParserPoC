@@ -15,6 +15,9 @@ JsonPOC/x64/
 
 # 프로그램 실행 시 생성되는 데이터 파일 (예제 실행 결과물이라 저장소에는 불필요)
 data.json
+data.json.bak
+data.json.tmp
+history.jsonl
 
 # 사용자 개인 설정 (머신마다 다름)
 *.vcxproj.user
